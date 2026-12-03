@@ -173,16 +173,6 @@ export default function SettingsPage() {
           </button>
         </form>
 
-        {/* Formula card */}
-        <div
-          className="rounded-3xl p-4 animate-fade-up"
-          style={{ background: 'linear-gradient(135deg,#ECFDF5,#D1FAE5)', animationDelay: '0.12s' }}
-        >
-          <p className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: '#065F46' }}>📐 Budget Formula</p>
-          <p className="text-sm font-semibold font-mono" style={{ color: '#047857' }}>((Income × (100% − Savings Rate)) − Fixed Expenses) ÷ 30</p>
-          <p className="text-xs mt-1" style={{ color: '#059669' }}>{form.savingsRate}% of your income is reserved for savings &amp; investments.</p>
-        </div>
-
         <button type="button" onClick={logout} className="w-full text-sm font-semibold text-rose-500 py-3">
           Log out
         </button>

@@ -1,0 +1,543 @@
+openapi: 3.0.3
+info:
+  title: SaveTogether API
+  version: 1.0.0
+  description: >-
+    OpenAPI contract for the API consumed by the SaveTogether React client.
+    The client repository does not include the backend; request details are
+    verified from the client wrapper and response fields are inferred from
+    frontend usage. Confirm inferred details against the backend before relying
+    on them as an implementation guarantee. See API_CONTRACT.md for notes.
+servers:
+  - url: /api
+    description: Same-origin API path, proxied by Netlify in production.
+  - url: https://superkong.bsite.net/api
+    description: Backend origin used by the production proxy.
+tags:
+  - name: Categories
+  - name: Users
+  - name: Records
+  - name: Expenses
+  - name: Statistics
+  - name: Couples
+paths:
+  /Categories:
+    get:
+      tags: [Categories]
+      summary: List expense categories
+      operationId: getCategories
+      responses:
+        '200':
+          description: Category list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+        default:
+          $ref: '#/components/responses/ApiError'
+
+  /Users:
+    post:
+      tags: [Users]
+      summary: Create a user profile
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+      responses:
+        '201':
+          description: Profile created (the client accepts any 2xx JSON response)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '200':
+          description: Profile created (compatible alternative)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        default:
+          $ref: '#/components/responses/ApiError'
+
+  /Users/{userKey}:
+    parameters:
+      - $ref: '#/components/parameters/UserKey'
+    get:
+      tags: [Users]
+      summary: Get a user profile
+      description: Also used by the client to sign in with a user key.
+      operationId: getUser
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        default:
+          $ref: '#/components/responses/ApiError'
+    put:
+      tags: [Users]
+      summary: Update a user profile
+      operationId: updateUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        default:
+          $ref: '#/components/responses/ApiError'
+
+  /users/{userKey}/records:
+    parameters:
+      - $ref: '#/components/parameters/UserKey'
+    get:
+      tags: [Records]
+      summary: List daily records for a user
+      operationId: getRecords
+      responses:
+        '200':
+          description: Daily records, ordered by date (ordering is recommended)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DailyRecord'
+        default:
+          $ref: '#/components/responses/ApiError'
+
+  /users/{userKey}/records/today:
+    parameters:
+      - $ref: '#/components/parameters/UserKey'
+    get:
+      tags: [Records]
+      summary: Get today's daily record
+      operationId: getTodayRecord
+      responses:
+        '200':
+          description: Today's record
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyRecord'
+        default:
+          $ref: '#/components/responses/ApiError'
+
+  /users/{userKey}/records/{date}:
+    parameters:
+      - $ref: '#/components/parameters/UserKey'
+      - name: date
+        in: path
+        required: true
+        description: Calendar date in YYYY-MM-DD format.
+        schema:
+          type: string
+          format: date
+    get:
+      tags: [Records]
+      summary: Get a daily record by date
+      operationId: getRecord
+      responses:
+        '200':
+          description: Requested daily record
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyRecord'
+        default:
+          $ref: '#/components/responses/ApiError'
+
+  /users/{userKey}/expenses:
+    parameters:
+      - $ref: '#/components/parameters/UserKey'
+    post:
+      tags: [Expenses]
+      summary: Add an expense to today's record
+      operationId: addExpense
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddExpenseRequest'
+      responses:
+        '201':
+          description: Expense created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expense'
+        '200':
+          description: Expense created (compatible alternative)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expense'
+        default:
+          $ref: '#/components/responses/ApiError'
+
+  /users/{userKey}/expenses/{expenseId}:
+    parameters:
+      - $ref: '#/components/parameters/UserKey'
+      - name: expenseId
+        in: path
+        required: true
+        description: Expense identifier returned in a daily record.
+        schema:
+          oneOf:
+            - type: integer
+            - type: string
+    delete:
+      tags: [Expenses]
+      summary: Delete an expense
+      operationId: deleteExpense
+      responses:
+        '204':
+          description: Expense deleted
+        '200':
+          description: Expense deleted (compatible alternative; body ignored by client)
+        default:
+          $ref: '#/components/responses/ApiError'
+
+  /users/{userKey}/stats/streak:
+    parameters:
+      - $ref: '#/components/parameters/UserKey'
+    get:
+      tags: [Statistics]
+      summary: Get a user's savings streak
+      description: The client wrapper exposes this route, but current UI code does not consume its response shape.
+      operationId: getStreak
+      responses:
+        '200':
+          description: Streak response (schema not yet confirmed)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        default:
+          $ref: '#/components/responses/ApiError'
+
+  /Couple/{userKey}:
+    parameters:
+      - $ref: '#/components/parameters/UserKey'
+    get:
+      tags: [Couples]
+      summary: Get couple membership for a user
+      operationId: getCouple
+      responses:
+        '200':
+          description: Couple membership or a response indicating no active link
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Couple'
+        default:
+          $ref: '#/components/responses/ApiError'
+
+  /Couple/link:
+    post:
+      tags: [Couples]
+      summary: Create or join a couple link
+      operationId: linkCouple
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkCoupleRequest'
+      responses:
+        '200':
+          description: Couple link state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Couple'
+        '201':
+          description: Couple link created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Couple'
+        default:
+          $ref: '#/components/responses/ApiError'
+
+  /Couple/unlink/{userKey}:
+    parameters:
+      - $ref: '#/components/parameters/UserKey'
+    delete:
+      tags: [Couples]
+      summary: Unlink a user from their couple
+      operationId: unlinkCouple
+      responses:
+        '204':
+          description: Couple link removed
+        '200':
+          description: Couple link removed (compatible alternative; body ignored by client)
+        default:
+          $ref: '#/components/responses/ApiError'
+
+  /Couple/dashboard/{userKey}:
+    parameters:
+      - $ref: '#/components/parameters/UserKey'
+    get:
+      tags: [Couples]
+      summary: Get the couple daily dashboard
+      operationId: getCoupleDashboard
+      responses:
+        '200':
+          description: Couple dashboard with per-member daily totals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoupleDashboard'
+        default:
+          $ref: '#/components/responses/ApiError'
+
+components:
+  parameters:
+    UserKey:
+      name: userKey
+      in: path
+      required: true
+      description: User key identifying the profile.
+      schema:
+        type: string
+      example: ALEX001
+  responses:
+    ApiError:
+      description: Error response. The client displays `detail`, then `title`, if present.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+  schemas:
+    ApiError:
+      type: object
+      properties:
+        detail:
+          type: string
+        title:
+          type: string
+      additionalProperties: true
+      example:
+        detail: A user with this key was not found.
+    Category:
+      type: object
+      required: [id, label]
+      properties:
+        id:
+          type: string
+          example: food
+        label:
+          type: string
+          example: Food & Drinks
+        icon:
+          type: string
+          example: 🍜
+        color:
+          type: string
+          example: '#f97316'
+    CreateUserRequest:
+      type: object
+      required: [userKey, name, monthlyIncome, fixedExpenses, savingAmount, avatar]
+      properties:
+        userKey:
+          type: string
+        name:
+          type: string
+        monthlyIncome:
+          type: number
+          minimum: 0
+        fixedExpenses:
+          type: number
+          minimum: 0
+        savingAmount:
+          type: number
+          minimum: 0
+          description: Monthly savings target amount; the client derives this from its savings rate.
+        avatar:
+          type: string
+      example:
+        userKey: ALEX001
+        name: Alex
+        monthlyIncome: 5000
+        fixedExpenses: 1500
+        savingAmount: 2250
+        avatar: 🙂
+    UpdateUserRequest:
+      type: object
+      required: [name, monthlyIncome, fixedExpenses, savingAmount, avatar]
+      properties:
+        name:
+          type: string
+        monthlyIncome:
+          type: number
+          minimum: 0
+        fixedExpenses:
+          type: number
+          minimum: 0
+        savingAmount:
+          type: number
+          minimum: 0
+        avatar:
+          type: string
+    User:
+      type: object
+      required: [name, monthlyIncome, fixedExpenses, savingAmount, dailyBudget]
+      properties:
+        userKey:
+          type: string
+        name:
+          type: string
+        monthlyIncome:
+          type: number
+        fixedExpenses:
+          type: number
+        savingAmount:
+          type: number
+        dailyBudget:
+          type: number
+          description: Daily spending budget expected by dashboard and expense forms.
+        avatar:
+          type: string
+      example:
+        userKey: ALEX001
+        name: Alex
+        monthlyIncome: 5000
+        fixedExpenses: 1500
+        savingAmount: 2250
+        dailyBudget: 58.33
+        avatar: 🙂
+    AddExpenseRequest:
+      type: object
+      required: [amount, category, note]
+      properties:
+        amount:
+          type: number
+          exclusiveMinimum: 0
+        category:
+          type: string
+          description: Category identifier from GET /Categories.
+        note:
+          type: string
+      example:
+        amount: 15
+        category: food
+        note: Lunch
+    Expense:
+      type: object
+      required: [id, amount, category, note, time]
+      properties:
+        id:
+          oneOf:
+            - type: integer
+            - type: string
+        amount:
+          type: number
+        category:
+          type: string
+        note:
+          type: string
+        time:
+          type: string
+          format: date-time
+    DailyRecord:
+      type: object
+      required: [date, baseBudget, carryOver, availableBudget, expenses]
+      properties:
+        date:
+          type: string
+          format: date
+        userKey:
+          type: string
+        baseBudget:
+          type: number
+        carryOver:
+          type: number
+        availableBudget:
+          type: number
+        expenses:
+          type: array
+          items:
+            $ref: '#/components/schemas/Expense'
+      example:
+        date: '2026-12-03'
+        userKey: ALEX001
+        baseBudget: 58.33
+        carryOver: 2.5
+        availableBudget: 60.83
+        expenses:
+          - id: 123
+            amount: 15
+            category: food
+            note: Lunch
+            time: '2026-12-03T12:30:00+08:00'
+    LinkCoupleRequest:
+      type: object
+      required: [coupleCode, userKey]
+      properties:
+        coupleCode:
+          type: string
+          maxLength: 20
+        userKey:
+          type: string
+      example:
+        coupleCode: ALEX&SARA
+        userKey: ALEX001
+    Couple:
+      type: object
+      properties:
+        isLinked:
+          type: boolean
+        coupleCode:
+          type: string
+        userKeyA:
+          type: string
+          nullable: true
+        userKeyB:
+          type: string
+          nullable: true
+      additionalProperties: true
+      example:
+        isLinked: true
+        coupleCode: ALEX&SARA
+        userKeyA: ALEX001
+        userKeyB: SARA001
+    CoupleDashboardMember:
+      type: object
+      properties:
+        name:
+          type: string
+        avatar:
+          type: string
+        spent:
+          type: number
+        budget:
+          type: number
+        streak:
+          type: integer
+          minimum: 0
+    CoupleDashboard:
+      type: object
+      properties:
+        userA:
+          $ref: '#/components/schemas/CoupleDashboardMember'
+        userB:
+          $ref: '#/components/schemas/CoupleDashboardMember'
+      additionalProperties: true

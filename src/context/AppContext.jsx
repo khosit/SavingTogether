@@ -1,5 +1,11 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { api } from '../lib/api';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import { api } from "../lib/api";
 
 const AppContext = createContext(null);
 
@@ -39,49 +45,75 @@ function getPartnerUserKey(couple, accountKey) {
 
   const normalizedAccountKey = String(accountKey).trim().toLowerCase();
   const members = [couple.userKeyA, couple.userKeyB].filter(Boolean);
-  const accountMember = members.find(member => String(member).trim().toLowerCase() === normalizedAccountKey);
+  const accountMember = members.find(
+    (member) => String(member).trim().toLowerCase() === normalizedAccountKey,
+  );
 
   return accountMember
-    ? members.find(member => String(member).trim().toLowerCase() !== normalizedAccountKey) || null
+    ? members.find(
+        (member) =>
+          String(member).trim().toLowerCase() !== normalizedAccountKey,
+      ) || null
     : null;
 }
 
 const EXPENSE_CATEGORIES = [
-  { id: 'food', label: 'Food & Drinks', icon: '🍜', color: '#f97316' },
-  { id: 'transport', label: 'Transport', icon: '🚗', color: '#3b82f6' },
-  { id: 'shopping', label: 'Shopping', icon: '🛍️', color: '#ec4899' },
-  { id: 'entertainment', label: 'Entertainment', icon: '🎮', color: '#8b5cf6' },
-  { id: 'health', label: 'Health', icon: '💊', color: '#10b981' },
-  { id: 'bills', label: 'Bills', icon: '📋', color: '#6b7280' },
-  { id: 'other', label: 'Other', icon: '💸', color: '#f59e0b' },
+  { id: "food", label: "Food & Drinks", icon: "🍜", color: "#f97316" },
+  { id: "transport", label: "Transport", icon: "🚗", color: "#3b82f6" },
+  { id: "shopping", label: "Shopping", icon: "🛍️", color: "#ec4899" },
+  { id: "entertainment", label: "Entertainment", icon: "🎮", color: "#8b5cf6" },
+  { id: "health", label: "Health", icon: "💊", color: "#10b981" },
+  { id: "bills", label: "Bills", icon: "📋", color: "#6b7280" },
+  { id: "other", label: "Other", icon: "💸", color: "#f59e0b" },
 ];
 
 export function AppProvider({ children }) {
   // A local account owns one profile. Keep the B slot as a reserved partner
   // projection so a future server-backed couple connection can populate it.
-  const [accountUserKey, setAccountUserKey] = useState(() => getStorage('sc_accountUserKey', ''));
-  const [activeUser] = useState('A');
+  const [accountUserKey, setAccountUserKey] = useState(() =>
+    getStorage("sc_accountUserKey", ""),
+  );
+  const [activeUser] = useState("A");
   const [users, setUsers] = useState(() => {
-    const stored = getStorage('sc_users', { A: null, B: null });
+    const stored = getStorage("sc_users", { A: null, B: null });
     const ownProfile = stored?.A || stored?.B || null;
     return { A: ownProfile, B: null };
   });
-  const [dailyRecords, setDailyRecords] = useState(() => getStorage('sc_dailyRecords', {}));
-  const [coupleLinked, setCoupleLinked] = useState(() => getStorage('sc_coupleLinked', false));
-  const [coupleCode, setCoupleCode] = useState(() => getStorage('sc_coupleCode', ''));
+  const [dailyRecords, setDailyRecords] = useState(() =>
+    getStorage("sc_dailyRecords", {}),
+  );
+  const [coupleLinked, setCoupleLinked] = useState(() =>
+    getStorage("sc_coupleLinked", false),
+  );
+  const [coupleCode, setCoupleCode] = useState(() =>
+    getStorage("sc_coupleCode", ""),
+  );
   const [isLoading, setIsLoading] = useState(true);
-  const [apiError, setApiError] = useState('');
+  const [apiError, setApiError] = useState("");
   const [coupleDashboard, setCoupleDashboard] = useState(null);
   const [coupleInfo, setCoupleInfo] = useState(null);
   const [partnerToday, setPartnerToday] = useState(null);
-  const [expenseCategories, setExpenseCategories] = useState(EXPENSE_CATEGORIES);
+  const [expenseCategories, setExpenseCategories] =
+    useState(EXPENSE_CATEGORIES);
 
-  useEffect(() => { setStorage('sc_activeUser', activeUser); }, [activeUser]);
-  useEffect(() => { setStorage('sc_users', users); }, [users]);
-  useEffect(() => { setStorage('sc_dailyRecords', dailyRecords); }, [dailyRecords]);
-  useEffect(() => { setStorage('sc_coupleLinked', coupleLinked); }, [coupleLinked]);
-  useEffect(() => { setStorage('sc_coupleCode', coupleCode); }, [coupleCode]);
-  useEffect(() => { setStorage('sc_accountUserKey', accountUserKey); }, [accountUserKey]);
+  useEffect(() => {
+    setStorage("sc_activeUser", activeUser);
+  }, [activeUser]);
+  useEffect(() => {
+    setStorage("sc_users", users);
+  }, [users]);
+  useEffect(() => {
+    setStorage("sc_dailyRecords", dailyRecords);
+  }, [dailyRecords]);
+  useEffect(() => {
+    setStorage("sc_coupleLinked", coupleLinked);
+  }, [coupleLinked]);
+  useEffect(() => {
+    setStorage("sc_coupleCode", coupleCode);
+  }, [coupleCode]);
+  useEffect(() => {
+    setStorage("sc_accountUserKey", accountUserKey);
+  }, [accountUserKey]);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,23 +123,36 @@ export function AppProvider({ children }) {
         return;
       }
       try {
-        const [user, categories, records, couple, dashboard] = await Promise.all([
-          api.getUser(accountUserKey), api.getCategories(), api.getRecords(accountUserKey), api.getCouple(accountUserKey).catch(() => null),
-          api.getCoupleDashboard(accountUserKey).catch(() => null),
-        ]);
+        const [user, categories, records, couple, dashboard] =
+          await Promise.all([
+            api.getUser(accountUserKey),
+            api.getCategories(),
+            api.getRecords(accountUserKey),
+            api.getCouple(accountUserKey).catch(() => null),
+            api.getCoupleDashboard(accountUserKey).catch(() => null),
+          ]);
         if (cancelled) return;
-        const loadedSavingsRate = user.monthlyIncome > 0
-          ? Math.round((Number(user.savingAmount) / Number(user.monthlyIncome)) * 100)
-          : 45;
+        const loadedSavingsRate =
+          user.monthlyIncome > 0
+            ? Math.round(
+                (Number(user.savingAmount) / Number(user.monthlyIncome)) * 100,
+              )
+            : 45;
         setUsers({ A: { ...user, savingsRate: loadedSavingsRate }, B: null });
-        setDailyRecords(Object.fromEntries((records || []).map(record => [`A_${record.date}`, record])));
+        setDailyRecords(
+          Object.fromEntries(
+            (records || []).map((record) => [`A_${record.date}`, record]),
+          ),
+        );
         if (categories?.length) setExpenseCategories(categories);
         setCoupleLinked(Boolean(couple?.isLinked || couple?.coupleCode));
-        setCoupleCode(couple?.coupleCode || '');
+        setCoupleCode(couple?.coupleCode || "");
         setCoupleInfo(couple);
         setCoupleDashboard(dashboard);
         const partnerKey = getPartnerUserKey(couple, accountUserKey);
-        setPartnerToday(partnerKey ? await api.getToday(partnerKey).catch(() => null) : null);
+        setPartnerToday(
+          partnerKey ? await api.getToday(partnerKey).catch(() => null) : null,
+        );
       } catch (error) {
         if (!cancelled) setApiError(error.message);
       } finally {
@@ -115,11 +160,13 @@ export function AppProvider({ children }) {
       }
     }
     loadBackendData();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [accountUserKey]);
 
   const currentUser = users[activeUser];
-  const partnerKey = activeUser === 'A' ? 'B' : 'A';
+  const partnerKey = activeUser === "A" ? "B" : "A";
   const partner = users[partnerKey];
 
   function getUserRecordKey(userKey, date) {
@@ -133,7 +180,13 @@ export function AppProvider({ children }) {
     const user = users[userKey];
     if (!user) return null;
 
-    const baseBudget = user.dailyBudget ?? calcDailyBudget(user.monthlyIncome, user.fixedExpenses, user.savingsRate ?? 45);
+    const baseBudget =
+      user.dailyBudget ??
+      calcDailyBudget(
+        user.monthlyIncome,
+        user.fixedExpenses,
+        user.savingsRate ?? 45,
+      );
 
     // calculate carryOver from yesterday
     const yesterday = new Date(date);
@@ -164,61 +217,86 @@ export function AppProvider({ children }) {
   }
 
   async function addExpense(amount, category, note) {
-    await api.addExpense(accountUserKey, { amount: Number(amount), category, note });
+    await api.addExpense(accountUserKey, {
+      amount: Number(amount),
+      category,
+      note,
+    });
     const record = await api.getToday(accountUserKey);
-    if (record) setDailyRecords(prev => ({ ...prev, [`A_${record.date}`]: record }));
+    if (record)
+      setDailyRecords((prev) => ({ ...prev, [`A_${record.date}`]: record }));
   }
 
   async function deleteExpense(expenseId) {
     await api.deleteExpense(accountUserKey, expenseId);
     const record = await api.getToday(accountUserKey);
-    if (record) setDailyRecords(prev => ({ ...prev, [`A_${record.date}`]: record }));
+    if (record)
+      setDailyRecords((prev) => ({ ...prev, [`A_${record.date}`]: record }));
   }
 
   async function loadRecord(userKey, date) {
     const record = await api.getRecord(accountUserKey, date);
     if (record) {
-      setDailyRecords(prev => ({ ...prev, [`${userKey}_${record.date}`]: record }));
+      setDailyRecords((prev) => ({
+        ...prev,
+        [`${userKey}_${record.date}`]: record,
+      }));
     }
     return record;
   }
 
   async function setupUser(userKey, profile) {
-    const savingAmount = (Number(profile.monthlyIncome) || 0) * ((Number(profile.savingsRate) || 0) / 100);
+    const savingAmount =
+      (Number(profile.monthlyIncome) || 0) *
+      ((Number(profile.savingsRate) || 0) / 100);
     const user = await api.createUser(userKey, { ...profile, savingAmount });
     setAccountUserKey(userKey);
-    const actualRate = user.monthlyIncome > 0
-      ? Math.round((Number(user.savingAmount) / Number(user.monthlyIncome)) * 100)
-      : (profile.savingsRate ?? 45);
+    const actualRate =
+      user.monthlyIncome > 0
+        ? Math.round(
+            (Number(user.savingAmount) / Number(user.monthlyIncome)) * 100,
+          )
+        : (profile.savingsRate ?? 45);
     setUsers({ A: { ...user, savingsRate: actualRate }, B: null });
   }
 
   async function updateUser(profile) {
-    const savingAmount = (Number(profile.monthlyIncome) || 0) * ((Number(profile.savingsRate) || 0) / 100);
-    const user = await api.updateUser(accountUserKey, { ...profile, savingAmount });
-    const actualRate = user.monthlyIncome > 0
-      ? Math.round((Number(user.savingAmount) / Number(user.monthlyIncome)) * 100)
-      : (profile.savingsRate ?? 45);
-    setUsers(prev => ({ ...prev, A: { ...user, savingsRate: actualRate } }));
+    const savingAmount =
+      (Number(profile.monthlyIncome) || 0) *
+      ((Number(profile.savingsRate) || 0) / 100);
+    const user = await api.updateUser(accountUserKey, {
+      ...profile,
+      savingAmount,
+    });
+    const actualRate =
+      user.monthlyIncome > 0
+        ? Math.round(
+            (Number(user.savingAmount) / Number(user.monthlyIncome)) * 100,
+          )
+        : (profile.savingsRate ?? 45);
+    setUsers((prev) => ({ ...prev, A: { ...user, savingsRate: actualRate } }));
   }
 
   async function login(userKey) {
     const user = await api.getUser(userKey);
-    setApiError('');
-    const loginSavingsRate = user.monthlyIncome > 0
-      ? Math.round((Number(user.savingAmount) / Number(user.monthlyIncome)) * 100)
-      : 45;
+    setApiError("");
+    const loginSavingsRate =
+      user.monthlyIncome > 0
+        ? Math.round(
+            (Number(user.savingAmount) / Number(user.monthlyIncome)) * 100,
+          )
+        : 45;
     setUsers({ A: { ...user, savingsRate: loginSavingsRate }, B: null });
     setAccountUserKey(userKey);
     setIsLoading(true);
   }
 
   function logout() {
-    setAccountUserKey('');
+    setAccountUserKey("");
     setUsers({ A: null, B: null });
     setDailyRecords({});
     setCoupleLinked(false);
-    setCoupleCode('');
+    setCoupleCode("");
     setCoupleInfo(null);
     setCoupleDashboard(null);
   }
@@ -230,15 +308,19 @@ export function AppProvider({ children }) {
     // backend may reserve it before isLinked becomes true.
     setCoupleLinked(Boolean(couple?.isLinked || couple?.coupleCode || code));
     setCoupleInfo(couple);
-    setCoupleDashboard(await api.getCoupleDashboard(accountUserKey).catch(() => null));
+    setCoupleDashboard(
+      await api.getCoupleDashboard(accountUserKey).catch(() => null),
+    );
     const partnerKey = getPartnerUserKey(couple, accountUserKey);
-    setPartnerToday(partnerKey ? await api.getToday(partnerKey).catch(() => null) : null);
+    setPartnerToday(
+      partnerKey ? await api.getToday(partnerKey).catch(() => null) : null,
+    );
   }
 
   async function unlinkCouple() {
     await api.unlinkCouple(accountUserKey);
     setCoupleLinked(false);
-    setCoupleCode('');
+    setCoupleCode("");
     setCoupleInfo(null);
     setCoupleDashboard(null);
     setPartnerToday(null);
@@ -253,20 +335,26 @@ export function AppProvider({ children }) {
         api.getToday(accountUserKey).catch(() => null),
       ]);
       // Refresh the logged-in user's own today record so expenses are up to date
-      if (ownRecord) setDailyRecords(prev => ({ ...prev, [`A_${ownRecord.date}`]: ownRecord }));
+      if (ownRecord)
+        setDailyRecords((prev) => ({
+          ...prev,
+          [`A_${ownRecord.date}`]: ownRecord,
+        }));
       setCoupleLinked(Boolean(couple?.isLinked || couple?.coupleCode));
-      setCoupleCode(couple?.coupleCode || '');
+      setCoupleCode(couple?.coupleCode || "");
       setCoupleInfo(couple);
       setCoupleDashboard(dashboard);
       const partnerKey = getPartnerUserKey(couple, accountUserKey);
-      setPartnerToday(partnerKey ? await api.getToday(partnerKey).catch(() => null) : null);
+      setPartnerToday(
+        partnerKey ? await api.getToday(partnerKey).catch(() => null) : null,
+      );
     } catch (error) {
-      console.error('Failed to refresh couple data:', error);
+      console.error("Failed to refresh couple data:", error);
     }
   }, [accountUserKey]);
 
   function getMonthRecords(userKey, year, month) {
-    const prefix = `${userKey}_${year}-${String(month).padStart(2, '0')}`;
+    const prefix = `${userKey}_${year}-${String(month).padStart(2, "0")}`;
     const records = [];
     for (const key of Object.keys(dailyRecords)) {
       if (key.startsWith(prefix)) {
@@ -300,16 +388,19 @@ export function AppProvider({ children }) {
     return streak;
   }
 
-  const getAllDayRecords = useCallback((userKey) => {
-    const prefix = `${userKey}_`;
-    const records = [];
-    for (const key of Object.keys(dailyRecords)) {
-      if (key.startsWith(prefix)) {
-        records.push(dailyRecords[key]);
+  const getAllDayRecords = useCallback(
+    (userKey) => {
+      const prefix = `${userKey}_`;
+      const records = [];
+      for (const key of Object.keys(dailyRecords)) {
+        if (key.startsWith(prefix)) {
+          records.push(dailyRecords[key]);
+        }
       }
-    }
-    return records.sort((a, b) => a.date.localeCompare(b.date));
-  }, [dailyRecords]);
+      return records.sort((a, b) => a.date.localeCompare(b.date));
+    },
+    [dailyRecords],
+  );
 
   return (
     <AppContext.Provider
@@ -355,6 +446,6 @@ export function AppProvider({ children }) {
 
 export function useApp() {
   const ctx = useContext(AppContext);
-  if (!ctx) throw new Error('useApp must be used within AppProvider');
+  if (!ctx) throw new Error("useApp must be used within AppProvider");
   return ctx;
 }
